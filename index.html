@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reported Speech</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same classroom look as "If or Unless?" and "Although or Despite?".
+   Three colours for the three kinds of change: blue = person words, green = action words, purple = time and place words. */
+:root{
+  --sky:#E8F1F6; --card:#FFFFFF; --ink:#1B2838; --muted:#566778; --line:#C6D5E0;
+  --first:#2361C8; --first-soft:#DCE7FB;
+  --then:#14875A; --then-soft:#D6F0E3;
+  --third:#7B3FB0; --third-soft:#EEE2F8;
+  --kw:#F4B11C; --kw-soft:#FFF0C2;
+  --bad:#C23F2E; --bad-soft:#FBE2DD;
+  --amber:#9A6200; --amber-line:#E2A31A;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Lexend","Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  color-scheme:light;
+}
+html,body{background:var(--sky);color:var(--ink)}
+body{font-family:var(--body);font-size:18px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:48px}
+.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,44px);line-height:1;margin:0;text-wrap:balance}
+h1 .c1{color:var(--first)} h1 .c2{color:var(--then)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);padding:5px;border-radius:999px;border:2px solid var(--line)}
+.tab{font:inherit;font-size:15px;font-weight:500;border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+button:focus-visible{outline:3px solid var(--kw);outline-offset:3px}
+
+.status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;color:var(--muted)}
+.dots{display:flex;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--line)}
+.dot.now{border-color:var(--ink)}
+.dot.ok{background:var(--then);border-color:var(--then)}
+.dot.no{background:var(--bad);border-color:var(--bad)}
+.dot.retry{background:var(--amber-line);border-color:var(--amber-line)}
+.score{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+.stage{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:24px clamp(16px,4vw,32px) 28px;display:flex;flex-direction:column;gap:20px}
+.prompt{margin:0;color:var(--muted);font-size:16px}
+.sentence-row{display:flex;align-items:flex-start;gap:12px}
+.sentence{flex:1;min-width:0;margin:0;font-size:clamp(22px,4.6vw,30px);font-weight:500;line-height:1.5;text-wrap:balance}
+.kw{background:var(--kw);border-radius:8px;padding:0 .22em;font-weight:700;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.e1{color:var(--first);text-decoration:underline 4px var(--first);text-underline-offset:6px;font-weight:700}
+.e2{color:var(--then);text-decoration:underline 4px var(--then);text-underline-offset:6px;font-weight:700}
+.e3{color:var(--third);text-decoration:underline 4px var(--third);text-underline-offset:6px;font-weight:700}
+.ebad{color:var(--bad);text-decoration:underline wavy 3px var(--bad);text-underline-offset:6px;font-weight:700}
+.speak{flex:none;font:inherit;font-size:15px;font-weight:500;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.speak:hover{border-color:var(--ink)}
+.emo{font-family:var(--emoji);font-size:54px;line-height:1.1}
+.emo.sm{font-size:30px}
+.gap{display:inline-block;min-width:4.2em;border-bottom:4px solid var(--ink);background:var(--kw-soft);border-radius:8px 8px 0 0;text-align:center;color:var(--muted)}
+
+/* speech bubble */
+.say{display:flex;align-items:flex-end;gap:12px;background:var(--sky);border-radius:18px;padding:14px}
+.spk{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;min-width:72px}
+.spk-name{font-weight:700;font-size:16px;text-align:center}
+.bub{position:relative;flex:1;min-width:0;background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:12px 18px;display:flex;align-items:center;gap:12px}
+.bub::before{content:"";position:absolute;left:-14px;bottom:16px;border:10px solid transparent;border-right:14px solid var(--ink);border-left:0}
+.bub::after{content:"";position:absolute;left:-9px;bottom:19px;border:7px solid transparent;border-right:10px solid var(--card);border-left:0}
+.bub-t{margin:0;font-size:clamp(21px,4.4vw,28px);font-weight:500;line-height:1.5}
+.direct{margin:6px 0 0;font-size:15px;color:var(--muted)}
+.direct b{color:var(--ink);font-weight:500}
+
+/* tappable words (What changes?) */
+.wbtn{font:inherit;font-size:inherit;font-weight:500;border:2px dashed var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 .3em;margin:.12em 0;cursor:pointer;line-height:1.35}
+.wbtn:hover{border-color:var(--ink)}
+.wbtn.on{border-style:solid;border-color:var(--kw);background:var(--kw-soft);font-weight:700}
+.wbtn[disabled]{cursor:default}
+.wbtn.x1{border-style:solid;border-color:var(--first);background:var(--first-soft);color:var(--first);font-weight:700}
+.wbtn.x2{border-style:solid;border-color:var(--then);background:var(--then-soft);color:var(--then);font-weight:700}
+.wbtn.x3{border-style:solid;border-color:var(--third);background:var(--third-soft);color:var(--third);font-weight:700}
+.wbtn.xbad{border-style:solid;border-color:var(--bad);background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+
+.changes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{font-size:18px;border-radius:999px;padding:4px 14px;border:2px solid var(--line);background:var(--card);font-weight:500}
+.chip.k1{border-color:var(--first);background:var(--first-soft)}
+.chip.k2{border-color:var(--then);background:var(--then-soft)}
+.chip.k3{border-color:var(--third);background:var(--third-soft)}
+
+/* choices */
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.choice{font-family:var(--display);font-weight:800;font-size:clamp(22px,4.5vw,30px);border-radius:18px;border:3px solid var(--then);background:var(--then-soft);color:var(--then);padding:18px 10px;cursor:pointer;line-height:1.1}
+.choice.silly{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.choice.word{border-color:var(--ink);background:var(--card);color:var(--ink)}
+.choice[disabled]{opacity:.45;cursor:default}
+.choice.picked{opacity:1;box-shadow:0 0 0 4px var(--kw)}
+
+/* build (drag or tap) */
+.frame{font-size:clamp(20px,4.2vw,28px);font-weight:500;margin:0}
+.oframe{line-height:2.4}
+.oslot{font:inherit;font-size:.85em;display:inline-flex;align-items:center;justify-content:center;min-width:4.5em;min-height:1.9em;vertical-align:middle;border:3px dashed var(--line);background:var(--sky);border-radius:12px;padding:2px 10px;color:var(--ink);cursor:pointer;line-height:1.3}
+.oslot.filled{border-style:solid;border-color:var(--ink);background:var(--card)}
+.oslot.over{border-color:var(--kw);background:var(--kw-soft)}
+.oslot.c1{border-style:solid;border-color:var(--first);background:var(--first-soft);color:var(--first);font-weight:700}
+.oslot.c2{border-style:solid;border-color:var(--then);background:var(--then-soft);color:var(--then);font-weight:700}
+.oslot.c3{border-style:solid;border-color:var(--third);background:var(--third-soft);color:var(--third);font-weight:700}
+.oslot.wrongslot{border-style:solid;border-color:var(--bad);background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+.oslot[disabled]{cursor:default}
+.ohint{color:var(--muted);font-size:.75em}
+.pcards{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-height:64px;align-items:center;background:var(--sky);border-radius:18px;padding:14px}
+.pcard{font:inherit;font-size:20px;font-weight:500;background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);border-radius:12px;padding:8px 18px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.pcard:hover{border-color:var(--ink)}
+.pcard.lifted{opacity:.35}
+.dragghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;box-shadow:0 10px 24px rgba(0,0,0,.2);transform:rotate(-2deg)}
+.tray-empty{color:var(--muted);font-size:15px}
+
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-weight:700;font-size:19px;border:0;border-radius:14px;background:var(--ink);color:#fff;padding:12px 34px;cursor:pointer;box-shadow:0 4px 0 #0b131d}
+.btn[disabled]{background:var(--line);color:var(--muted);box-shadow:none;cursor:default}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+
+.fb{border-radius:16px;padding:14px 18px;font-size:18px;display:flex;flex-direction:column;gap:6px}
+.fb.ok{background:var(--then-soft);border:2px solid var(--then)}
+.fb.no{background:var(--bad-soft);border:2px solid var(--bad)}
+.fb.try{background:var(--kw-soft);border:2px solid var(--amber-line)}
+.fb.try .fb-head{color:var(--amber)}
+.tries-left{margin:0;font-weight:700;color:var(--amber);font-size:16px}
+.fb-head{font-family:var(--display);font-weight:800;font-size:24px;line-height:1.1}
+.fb.ok .fb-head{color:var(--then)} .fb.no .fb-head{color:var(--bad)}
+.fb p{margin:0}
+.c1{color:var(--first);font-weight:700} .c2{color:var(--then);font-weight:700} .c3{color:var(--third);font-weight:700}
+.kwc{background:var(--kw);border-radius:6px;padding:0 .2em}
+
+/* rules strip */
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rule{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.rule.k1{border-color:var(--first)} .rule.k2{border-color:var(--then)} .rule.k3{border-color:var(--third)}
+.rule-word{font-family:var(--display);font-weight:800;font-size:22px;line-height:1.1}
+.rule.k1 .rule-word{color:var(--first)} .rule.k2 .rule-word{color:var(--then)} .rule.k3 .rule-word{color:var(--third)}
+.rule p{margin:0;font-size:16px;line-height:1.6}
+.rule-note{grid-column:1/-1;margin:0;font-size:16px;background:var(--kw-soft);border:2px solid var(--amber-line);border-radius:14px;padding:8px 14px}
+.rules-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rules-head h2{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+.toggle{font:inherit;font-size:14px;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink)}
+
+.end{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;padding:12px 0}
+.stars{font-family:var(--emoji);font-size:56px;letter-spacing:6px}
+.end h2{font-family:var(--display);font-weight:800;font-size:40px;margin:0;line-height:1}
+
+/* progress band */
+.band{display:grid;grid-template-columns:auto 1fr auto;gap:10px 16px;align-items:center;border-radius:20px;padding:14px 18px;border:3px solid var(--line);background:var(--card)}
+.band.green{border-color:var(--then);background:var(--then-soft)}
+.band.amber{border-color:var(--amber-line);background:var(--kw-soft)}
+.band.red{border-color:var(--bad);background:var(--bad-soft)}
+.who{font-family:var(--display);font-weight:800;font-size:clamp(26px,5vw,38px);line-height:1;display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
+.light{width:28px;height:28px;border-radius:50%;background:var(--line);flex:none;border:3px solid var(--card)}
+.green .light{background:var(--then)} .amber .light{background:var(--amber-line)} .red .light{background:var(--bad)}
+.state{font-weight:700;font-size:20px;color:var(--muted)}
+.green .state{color:var(--then)} .amber .state{color:var(--amber)} .red .state{color:var(--bad)}
+.reset{font:inherit;font-size:14px;border:2px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:4px 12px;cursor:pointer}
+.reset.armed{border-color:var(--bad);color:var(--bad);font-weight:700}
+.modes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.mchip{font:inherit;font-size:15px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);cursor:pointer}
+.mchip:hover{border-color:var(--ink)}
+.mchip b{color:var(--ink);font-weight:700}
+.mchip .st{color:var(--amber-line);letter-spacing:1px}
+.mchip.cur{border-color:var(--ink)}
+.help{grid-column:1/-1;margin:0;font-weight:700;color:var(--bad);font-size:18px}
+.namebox{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;padding:20px 0}
+.nm-label{font-family:var(--display);font-weight:800;font-size:clamp(26px,5vw,34px);line-height:1.1}
+.namebox .winput{max-width:360px;text-align:center;font-size:24px}
+
+/* write */
+.wrow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:2px solid var(--line);border-radius:16px;background:var(--card)}
+.wrow.ok{border-color:var(--then);background:var(--then-soft)}
+.wrow.no{border-color:var(--bad);background:var(--bad-soft)}
+.wlabel{font-size:19px;font-weight:500;color:var(--muted)}
+.wlabel .kw{color:var(--ink)}
+.winput{font:inherit;font-size:20px;width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-width:0}
+.winput:focus{outline:3px solid var(--kw);outline-offset:1px;border-color:var(--ink)}
+.winput[readonly]{background:transparent;border-color:transparent;font-weight:500}
+.wfb{margin:0;font-size:16px;font-weight:500;line-height:1.6}
+.wrow.ok .wfb{color:var(--then)} .wrow.no .wfb{color:var(--bad)}
+.wmodel{margin:0;font-size:19px;line-height:1.8}
+.wmodel::before{content:"Answer: ";color:var(--muted);font-weight:500}
+
+/* learn */
+.learn{display:flex;flex-direction:column;gap:16px}
+.learn-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.learn h2{font-family:var(--display);font-weight:800;font-size:clamp(26px,5vw,34px);line-height:1.1;margin:0}
+.learn p{margin:0}
+.lp{font-size:20px}
+.ex{font-size:clamp(20px,4.2vw,26px);font-weight:500;line-height:1.8;background:var(--sky);border-radius:14px;padding:10px 16px}
+.ex.good{background:var(--then-soft);border:2px solid var(--then)}
+.ex.bad{background:var(--bad-soft);border:2px solid var(--bad)}
+.ex .mark{font-family:var(--display);font-weight:800;margin-right:8px}
+.ex.bad .mark{color:var(--bad)} .ex.good .mark{color:var(--then)}
+.ex .tag{display:block;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.4}
+.down{text-align:center;font-family:var(--display);font-weight:800;font-size:30px;color:var(--muted);line-height:1;margin:-6px 0}
+.ltable{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.lpair{background:var(--sky);border-radius:12px;padding:8px 12px;font-size:20px;font-weight:500;text-align:center}
+.tip{background:var(--kw-soft);border:2px solid var(--amber-line);border-radius:14px;padding:10px 16px;font-size:19px}
+
+@media (max-width:640px){
+  .band{grid-template-columns:1fr auto}
+  .reset{grid-column:1/-1;justify-self:start}
+  .rules{grid-template-columns:1fr}
+  .emo{font-size:44px}
+  .sentence-row{flex-direction:column}
+  .spk{min-width:56px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="c1">Reported</span> <span class="c2">Speech</span></h1>
+    <div class="tabs" role="tablist" aria-label="Activity" id="tabs"></div>
+  </header>
+  <div class="band new" id="band" aria-live="polite">
+    <div class="who"><span class="light" aria-hidden="true"></span><span id="who">—</span></div>
+    <span class="state" id="state">Just started</span>
+    <button class="reset" type="button" id="reset">New student</button>
+    <div class="modes" id="modes"></div>
+    <p class="help" id="help" hidden></p>
+  </div>
+  <div class="status">
+    <span id="qnum">Question 1 of 10</span>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <span class="score" id="score">Score: 0</span>
+  </div>
+  <main class="stage" id="stage" aria-live="polite"></main>
+  <section aria-labelledby="rules-h">
+    <div class="rules-head">
+      <h2 id="rules-h">Remember</h2>
+      <button class="toggle" id="hint-toggle" aria-pressed="true">Hide hints</button>
+    </div>
+    <div class="rules" id="rules" style="margin-top:8px"></div>
+  </section>
+</div>
+<script>
+/* ---------- Content ----------
+   d = the speaker's words. A plain string never changes.
+   [direct, reported, kind] is a word that changes. kind: p = person word, t = action word, w = time or place word.
+   Write extra accepted answers with | (the first one is shown). */
+const ITEMS = [
+  {who:'Mei',      e:'👧', x:'😴', d:[['I','she','p'],['am','was','t'],'tired',['today','that day','w']]},
+  {who:'Ali',      e:'👦', x:'📚', d:[['I','he','p'],['will','would','t'],'finish',['my','his','p'],'homework',['tomorrow','the next day|the following day','w']]},
+  {who:'Siti',     e:'👧', x:'🐱', d:[['my','her','p'],'cat',['is','was','t'],'sick']},
+  {who:'Ravi',     e:'👦', x:'🏊', d:[['I','he','p'],['can','could','t'],'swim',['now','then','w']]},
+  {who:'The boys', e:'👦👦', x:'🍔', d:[['we','they','p'],['are','were','t'],'very hungry']},
+  {who:'Mum',      e:'👩', x:'👗', d:[['I','she','p'],['like','liked','t'],['this','that','w'],'dress']},
+  {who:'Ben',      e:'👦', x:'⚽', d:[['I','he','p'],['want','wanted','t'],'to play',['here','there','w']]},
+  {who:'Grandpa',  e:'👴', x:'🌳', d:[['I','he','p'],['walk','walked','t'],'in the park every morning']},
+  {who:'Mrs Tan',  e:'👩‍🏫', x:'🦁', d:['the class',['will','would','t'],'go to the zoo',['tomorrow','the next day|the following day','w']]},
+  {who:'Jun',      e:'👦', x:'🚲', d:[['I','he','p'],['have','had','t'],'a new bike']},
+  {who:'The girls',e:'👧👧', x:'🏆', d:[['our','their','p'],'team',['is','was','t'],'the best']},
+  {who:'Dad',      e:'👨', x:'🍳', d:[['I','he','p'],['will','would','t'],'cook dinner',['tonight','that night','w']]},
+  {who:'Lily',     e:'👧', x:'🍪', d:[['these','those','w'],'cookies',['are','were','t'],'yummy']},
+  {who:'Sam',      e:'👦', x:'🌈', d:[['I','he','p'],['can','could','t'],'see a rainbow',['now','then','w']]}
+];
+const KIND = {
+  p:{n:1, name:'person word', hint:'Person words change to match the speaker: <b>I</b> → <b>he / she</b>, <b>my</b> → <b>his / her</b>, <b>we</b> → <b>they</b>, <b>our</b> → <b>their</b>.'},
+  t:{n:2, name:'action word', hint:'Action words go back in time: <b>am / is</b> → <b>was</b>, <b>are</b> → <b>were</b>, <b>will</b> → <b>would</b>, <b>can</b> → <b>could</b>, <b>have</b> → <b>had</b>, <b>like</b> → <b>liked</b>.'},
+  w:{n:3, name:'time or place word', hint:'Time and place words change: <b>today</b> → <b>that day</b>, <b>tomorrow</b> → <b>the next day</b>, <b>tonight</b> → <b>that night</b>, <b>now</b> → <b>then</b>, <b>here</b> → <b>there</b>, <b>this</b> → <b>that</b>, <b>these</b> → <b>those</b>.'}
+};
+const MODES = {spot:'What changes?', pick:'Pick the word', build:'Build it', check:'Right or wrong?', write:'Write it'};
+const TAGS = {
+  p:'person words (I → he / she)', t:'action words (am → was)', w:'time and place words (today → that day)',
+  spot:'finding the words that change', that:'starting with "said that"', quotes:'taking out the speech marks',
+  comma:'commas', caps:'capital letters', stop:'full stops', words:'copying the words correctly'
+};
+const KEY = 'rs';
+const LEARN = [
+  {title:'Two ways to tell',
+   html:()=>`${bubble(ITEMS[0])}
+     <p class="ex"><span class="tag">Direct speech: the exact words</span>Mei said, “I am tired today.”</p>
+     <p class="ex revealed"><span class="tag">Reported speech: we tell someone what she said</span>${repHTML(ITEMS[0],{col:true})}</p>
+     <p class="lp">In reported speech, there are <b>no speech marks</b>. Some words <b>change</b>.</p>`,
+   say:'Mei said, I am tired today. In reported speech, we say: Mei said that she was tired that day. There are no speech marks, and some words change.'},
+  {title:'Start with "said that"',
+   html:()=>`<p class="ex">Mei said<b class="ebad">,</b> <b class="ebad">“</b>I am tired today.<b class="ebad">”</b></p>
+     <p class="down">↓</p>
+     <p class="ex">Mei <span class="kw">said that</span> …</p>
+     <p class="lp">Take out the <b>comma</b> and the <b>speech marks</b>. Write <b class="kwc">said that</b>.</p>`,
+   say:'Take out the comma and the speech marks. Write said that.'},
+  {title:'1. Person words',
+   html:()=>`<p class="lp">Mei is a girl, so <b>I</b> becomes <span class="c1">she</span>.</p>
+     <div class="ltable">${['I → he / she','my → his / her','we → they','our → their'].map(s=>`<div class="lpair c1">${s}</div>`).join('')}</div>
+     <p class="ex">Ali said, “<span class="e1">I</span> lost <span class="e1">my</span> pencil.”<br>Ali <span class="kw">said that</span> <span class="e1">he</span> lost <span class="e1">his</span> pencil.</p>`,
+   say:'Person words change. I becomes he or she. My becomes his or her. We becomes they. Our becomes their.'},
+  {title:'2. Action words go back in time',
+   html:()=>`<p class="lp">The person said it <b>before</b>. So the action word goes back in time.</p>
+     <div class="ltable">${['am / is → was','are → were','will → would','can → could','have → had','like → liked'].map(s=>`<div class="lpair c2">${s}</div>`).join('')}</div>
+     <p class="ex">Ravi said, “I <span class="e2">can</span> swim.”<br>Ravi <span class="kw">said that</span> he <span class="e2">could</span> swim.</p>`,
+   say:'Action words go back in time. Am and is become was. Are becomes were. Will becomes would. Can becomes could.'},
+  {title:'3. Time and place words',
+   html:()=>`<div class="ltable">${['today → that day','tomorrow → the next day','tonight → that night','now → then','here → there','this → that','these → those'].map(s=>`<div class="lpair c3">${s}</div>`).join('')}</div>
+     <p class="ex">Ben said, “I want to play <span class="e3">here</span>.”<br>Ben <span class="kw">said that</span> he wanted to play <span class="e3">there</span>.</p>`,
+   say:'Time and place words change. Today becomes that day. Tomorrow becomes the next day. Now becomes then. Here becomes there. This becomes that.'},
+  {title:'Watch out!',
+   html:()=>`<p class="lp">Not every word changes. Only change the <span class="c1">person</span>, <span class="c2">action</span> and <span class="c3">time or place</span> words.</p>
+     ${bubble(ITEMS[8])}
+     <p class="ex good revealed"><span class="mark">✓</span>${repHTML(ITEMS[8],{col:true})}</p>
+     <p class="tip"><b>The class</b> stays the same. It is not <b>I</b> or <b>we</b>.</p>
+     <p class="lp">Now you are ready to practise!</p>`,
+   say:'Watch out! Not every word changes. Mrs Tan said that the class would go to the zoo the next day. The class stays the same. Now you are ready to practise.'}
+];
+const RULES = `
+  <div class="rule k1"><span class="rule-word">Person words</span><p>I → he / she<br>my → his / her<br>we → they · our → their</p></div>
+  <div class="rule k2"><span class="rule-word">Action words</span><p>am / is → was · are → were<br>will → would · can → could<br>have → had · like → liked</p></div>
+  <div class="rule k3"><span class="rule-word">Time &amp; place</span><p>today → that day<br>tomorrow → the next day<br>now → then · here → there<br>this → that · these → those</p></div>
+  <p class="rule-note">Take out the comma and the speech marks. Write <b class="kwc">said that</b>.</p>`;
+
+/* ---------- Helpers ---------- */
+const N = 10;
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const shuffle = arr => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const pickOne = arr => arr[Math.floor(Math.random()*arr.length)];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const uniq = a => [...new Set(a)];
+const isCh = t => Array.isArray(t);
+const R0 = t => t[1].split('|')[0];
+const chg = it => it.d.map((t,i) => isCh(t) ? i : -1).filter(i => i>=0);
+const kn = t => KIND[t[2]].n;
+const art = w => /^[aeiou]/i.test(w) ? 'an' : 'a';
+const arrow = t => `<span class="chip k${kn(t)}"><b>${t[0]}</b> → <b>${R0(t)}</b></span>`;
+
+const directText = it => cap(it.d.map(t => isCh(t) ? t[0] : t).join(' ')) + '.';
+function directHTML(it, col){
+  return it.d.map((t,i) => { let w = isCh(t) ? t[0] : t; if (i===0) w = cap(w);
+    return isCh(t) && col ? `<span class="e${kn(t)}">${w}</span>` : w; }).join(' ') + '.';
+}
+// o.keep = token indexes left unchanged (a mistake); o.gap = token index shown as a gap; o.col = colour the changes
+function repHTML(it, o={}){
+  const body = it.d.map((t,i) => {
+    if (!isCh(t)) return t;
+    if (o.gap===i) return '<span class="gap">?</span>';
+    const kept = o.keep && o.keep.includes(i), w = kept ? t[0] : R0(t);
+    return o.col ? `<span class="${kept ? 'ebad' : 'e'+kn(t)}">${w}</span>` : w;
+  }).join(' ');
+  return `${it.who} <span class="kw">said that</span> ${body}.`;
+}
+const repText = (it, keep=[]) => `${it.who} said that ${it.d.map((t,i) => !isCh(t) ? t : keep.includes(i) ? t[0] : R0(t)).join(' ')}.`;
+function bubble(it, inner, showDirect=true){
+  return `<div class="say"><div class="spk"><span class="emo" aria-hidden="true">${it.e}</span><span class="spk-name">${it.who}</span></div>
+    <div style="flex:1;min-width:0"><div class="bub"><span class="emo sm" aria-hidden="true">${it.x}</span><p class="bub-t">${inner || directHTML(it)}</p></div>
+    ${showDirect ? `<p class="direct">Direct speech: <b>${it.who} said, “${directText(it)}”</b></p>` : ''}</div></div>`;
+}
+
+function speak(text){
+  try{
+    const syn = window.speechSynthesis; if(!syn) return;
+    syn.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.85;
+    const v = syn.getVoices().find(v => /^en[-_](GB|SG|AU)/i.test(v.lang));
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    syn.speak(u);
+  }catch(e){}
+}
+
+let S;
+
+/* ---------- Progress (saved on this device) ---------- */
+const FIRST_MODE = Object.keys(MODES)[0];
+const blankP = () => ({name:'', modes:{}, recent:[]});
+let PR = blankP();
+try { const j = JSON.parse(localStorage.getItem(KEY+'-progress') || 'null'); if (j && typeof j==='object') PR = Object.assign(blankP(), j); } catch(e){}
+function saveP(){ try { localStorage.setItem(KEY+'-progress', JSON.stringify(PR)); } catch(e){} }
+function logAnswer(ok, tags){
+  PR.recent.push({ok, tags: ok ? [] : (tags || [])});
+  if (PR.recent.length > 12) PR.recent = PR.recent.slice(-12);
+  saveP();
+}
+const starsFor = (score, max) => { const r = score/max; return r>=.9?3:r>=.6?2:r>=.3?1:0; };
+function renderBand(){
+  const last = PR.recent.slice(-8);
+  let st='new', label='Just started';
+  if (last.length >= 3){
+    const r = last.filter(x=>x.ok).length / last.length;
+    if (r >= .8){ st='green'; label='On track'; }
+    else if (r >= .5){ st='amber'; label='Getting there'; }
+    else { st='red'; label='Needs help'; }
+  }
+  $('#band').className = 'band ' + st;
+  $('#who').textContent = PR.name || 'Type your name';
+  $('#state').textContent = label;
+  $('#modes').innerHTML = Object.keys(MODES).map(m => {
+    const d = PR.modes[m], cur = S && S.mode===m;
+    const info = d ? `<span class="st">${'★'.repeat(d.best)}${'☆'.repeat(3-d.best)}</span> ${d.rounds} round${d.rounds>1?'s':''}`
+                   : (cur ? 'doing now' : 'not yet');
+    return `<button type="button" class="mchip ${cur?'cur':''}" data-go="${m}"><b>${MODES[m]}</b> ${info}</button>`;
+  }).join('');
+  const cnt = {};
+  PR.recent.forEach(x => { if (!x.ok) x.tags.forEach(t => cnt[t] = (cnt[t]||0) + 1); });
+  const top = Object.entries(cnt).filter(([t,n]) => n>=2 && TAGS[t]).sort((a,b) => b[1]-a[1]).slice(0,2).map(([t]) => TAGS[t]);
+  const help = $('#help');
+  help.textContent = top.length ? 'Needs help with: ' + top.join(' and ') : '';
+  help.hidden = !top.length;
+}
+let resetTimer;
+$('#reset').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (b.classList.contains('armed')){
+    clearTimeout(resetTimer); b.classList.remove('armed'); b.textContent = 'New student';
+    PR = blankP(); saveP(); newRound(FIRST_MODE);
+  } else {
+    b.classList.add('armed'); b.textContent = 'Tap again to clear progress';
+    resetTimer = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'New student'; }, 3500);
+  }
+});
+
+/* ---------- Rounds ---------- */
+function newRound(mode){
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode===mode)));
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if (mode==='learn'){
+    S = { mode, n:LEARN.length, max:0, i:0, score:0, results:[], done:false, qs:[] };
+    return render();
+  }
+  const n = mode==='write' ? 6 : N;
+  let items=[]; while(items.length<n) items = items.concat(shuffle(ITEMS));
+  const swaps = shuffle(Array.from({length:n},(_,i)=>i<n/2));
+  S = { mode, n, max:n, i:0, score:0, results:[], done:false,
+        qs: items.slice(0,n).map((p,i) => ({p, swap:swaps[i], gi:pickOne(chg(p)), err:pickOne(chg(p)), opts:shuffle(['r','d'])})) };
+  startQ();
+}
+function startQ(){
+  S.checked=false; S.tries=0; S.pick=null; S.sel=[]; S.val=''; S.mk=null; S.msg=null;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const q = S.qs[S.i];
+  if (q){
+    const c = chg(q.p);
+    S.slots = c.map(() => null);
+    S.cards = shuffle(c.flatMap(i => [i+':r', i+':d']));
+  }
+  render();
+}
+function next(){
+  S.i++;
+  if (S.i>=S.n){
+    S.done = true;
+    const d = PR.modes[S.mode] || {rounds:0, best:0};
+    d.rounds++; d.best = Math.max(d.best, starsFor(S.score, S.max));
+    PR.modes[S.mode] = d; saveP();
+  }
+  S.done ? render() : startQ();
+}
+// one-shot questions (two buttons)
+function record(ok, tags){ S.checked=true; S.results[S.i]= ok ? 'first' : false; if(ok) S.score++; logAnswer(ok, tags); }
+// Up to 3 tries. Only the first try goes into the progress band; the dot shows amber when fixed on a later try.
+const MAX_TRIES = 3;
+function attempt(ok, tags){
+  S.tries++;
+  if (S.tries===1) logAnswer(ok, tags);
+  if (ok || S.tries>=MAX_TRIES){
+    S.checked = true;
+    S.results[S.i] = ok ? (S.tries===1 ? 'first' : 'later') : false;
+    if (ok) S.score++;
+  }
+}
+const triesLeft = () => { const n = MAX_TRIES - S.tries; return `<p class="tries-left">${n} ${n===1?'try':'tries'} left</p>`; };
+const retryBox = lines => `<div class="fb try"><span class="fb-head">Not yet. Try again!</span>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}${triesLeft()}</div>`;
+const okHead = () => S.tries>1 ? 'You fixed it!' : 'Well done!';
+const nextBtn = () => `<div class="actions"><button class="btn" type="button" data-act="next">${S.i===S.n-1?'See my score':'Next'}</button></div>`;
+const changeList = it => `<div class="changes">${chg(it).map(i => arrow(it.d[i])).join('')}</div>`;
+
+function renderStatus(){
+  if (S.mode==='learn'){
+    $('#qnum').textContent = `Learn it: card ${S.i+1} of ${S.n}`;
+    $('#score').textContent = '';
+    $('#dots').innerHTML = Array.from({length:S.n},(_,k)=>`<span class="dot ${k<S.i?'ok':k===S.i?'now':''}"></span>`).join('');
+    return;
+  }
+  $('#qnum').textContent = S.done ? 'Finished!' : `Question ${S.i+1} of ${S.n}`;
+  $('#score').textContent = `Score: ${S.score} / ${S.max}`;
+  $('#dots').innerHTML = Array.from({length:S.n},(_,k)=>{
+    const r=S.results[k]; const c = r==='first'?'ok':r==='later'?'retry':r===false?'no':(k===S.i&&!S.done?'now':'');
+    return `<span class="dot ${c}"></span>`; }).join('');
+}
+function render(){
+  renderBand();
+  renderStatus();
+  if (!PR.name) return renderName();
+  if (S.mode==='learn') return renderLearn();
+  if (S.done) return renderEnd();
+  ({spot:renderSpot, pick:renderPick, build:renderBuild, check:renderCheck, write:renderWrite})[S.mode](S.qs[S.i]);
+}
+const speakBtn = `<button class="speak" type="button" data-act="speak" aria-label="Read aloud">🔊 Read</button>`;
+
+/* ---------- What changes? ---------- */
+function wordsOf(it){
+  const out = [];
+  it.d.forEach((t,i) => { if (isCh(t)) out.push({w:t[0], t}); else t.split(' ').forEach(w => out.push({w})); });
+  out[0].w = cap(out[0].w);
+  return out;
+}
+function renderSpot(q){
+  const ws = wordsOf(q.p);
+  const inner = ws.map((x,k) => {
+    const on = S.sel.includes(k);
+    let cls = on ? 'on' : '';
+    if (S.checked) cls = x.t ? 'x'+kn(x.t) : (on ? 'xbad' : '');
+    return `<button type="button" class="wbtn ${cls}" data-w="${k}" aria-pressed="${on}" ${S.checked?'disabled':''}>${x.w}</button>`;
+  }).join(' ') + '.';
+  const ok = S.results[S.i];
+  stage.innerHTML = `
+    <p class="prompt">${q.p.who} said this. Which words must <b>change</b> in reported speech? Tap them.</p>
+    ${bubble(q.p, inner)}
+    ${!S.checked && S.tries ? retryBox(S.msg) : ''}
+    ${S.checked
+      ? `<div class="fb ${ok?'ok':'no'}"><span class="fb-head">${ok?okHead():'Not quite.'}</span>
+           <p>These words change:</p>${changeList(q.p)}<p class="revealed" style="margin-top:6px">${repHTML(q.p,{col:true})}</p></div>${nextBtn()}`
+      : `<div class="actions"><button class="btn" type="button" data-act="check-spot" ${S.sel.length?'':'disabled'}>Check</button></div>`}`;
+  S.say = S.checked ? repText(q.p) : `${q.p.who} said, ${directText(q.p)}`;
+}
+function checkSpot(q){
+  const ws = wordsOf(q.p);
+  const want = ws.map((x,k) => x.t ? k : -1).filter(k => k>=0);
+  const found = want.filter(k => S.sel.includes(k));
+  const extra = S.sel.filter(k => !want.includes(k));
+  const ok = found.length===want.length && !extra.length;
+  const missedKinds = uniq(want.filter(k => !S.sel.includes(k)).map(k => ws[k].t[2]));
+  attempt(ok, missedKinds.length ? missedKinds : ['spot']);
+  if (!S.checked){
+    S.msg = [`You found <b>${found.length} of ${want.length}</b> words.`,
+      extra.length ? `${extra.length===1?'One word':'Some words'} you picked ${extra.length===1?'does':'do'} not change. Tap to unpick.` : '',
+      ...(S.tries>=2 ? missedKinds.map(k => 'Look for a <span class="c'+KIND[k].n+'">'+KIND[k].name+'</span>. '+KIND[k].hint) : (missedKinds.length ? ['Look for <span class="c1">person</span>, <span class="c2">action</span> and <span class="c3">time or place</span> words.'] : []))];
+  }
+}
+
+/* ---------- Pick the word ---------- */
+function renderPick(q){
+  const t = q.p.d[q.gi];
+  const txt = o => o==='r' ? R0(t) : t[0];
+  const ok = S.results[S.i];
+  stage.innerHTML = `
+    <p class="prompt">Change it to reported speech. Which word fits the gap?</p>
+    ${bubble(q.p)}
+    <div class="sentence-row"><p class="sentence revealed">${S.checked ? repHTML(q.p,{col:true}) : repHTML(q.p,{gap:q.gi})}</p></div>
+    <div class="choices">${q.opts.map(o => `<button type="button" class="choice word ${S.checked&&S.pick===o?'picked':''}" data-opt="${o}" ${S.checked?'disabled':''}>${txt(o)}</button>`).join('')}</div>
+    ${S.checked ? `<div class="fb ${ok?'ok':'no'}"><span class="fb-head">${ok?'Well done!':'Not quite.'}</span>
+        <p><b>${t[0]}</b> is ${art(KIND[t[2]].name)} <span class="c${kn(t)}">${KIND[t[2]].name}</span>. It changes to <b class="c${kn(t)}">${R0(t)}</b>.</p></div>${nextBtn()}` : ''}`;
+  S.say = S.checked ? repText(q.p) : `${q.p.who} said, ${directText(q.p)}`;
+}
+
+/* ---------- Build it (drag or tap) ---------- */
+const cardText = (it, id) => { const [i,f] = id.split(':'); const t = it.d[+i]; return f==='r' ? R0(t) : t[0]; };
+function renderBuild(q){
+  const c = chg(q.p);
+  const body = q.p.d.map((t,i) => {
+    if (!isCh(t)) return t;
+    const k = c.indexOf(i), id = S.slots[k];
+    const st = S.checked ? (id===i+':r' ? 'c'+kn(t) : 'wrongslot') : (id ? 'filled' : '');
+    return `<button type="button" class="oslot ${st}" data-oslot="${k}" aria-label="Space ${k+1}${id?': '+cardText(q.p,id):''}" ${S.checked?'disabled':''}>${id ? cardText(q.p,id) : '<span class="ohint">drop here</span>'}</button>`;
+  }).join(' ');
+  const left = S.cards.filter(id => !S.slots.includes(id));
+  const ok = S.results[S.i];
+  stage.innerHTML = `
+    <p class="prompt">Build the reported speech. Drag the words into the spaces, or tap them. Careful: some words do not fit!</p>
+    ${bubble(q.p)}
+    <p class="frame oframe">${q.p.who} <span class="kw">said that</span> ${body}.</p>
+    ${!S.checked && S.tries ? retryBox(S.msg) : ''}
+    ${S.checked
+      ? `<div class="fb ${ok?'ok':'no'}"><span class="fb-head">${ok?okHead():'Not quite.'}</span>${ok?'':`<p class="revealed">${repHTML(q.p,{col:true})}</p>`}${changeList(q.p)}</div>${nextBtn()}`
+      : `<div class="pcards">${left.length ? left.map(id => `<button type="button" class="pcard" data-part="${id}">${cardText(q.p,id)}</button>`).join('') : '<span class="tray-empty">All spaces filled. Press Check!</span>'}</div>
+         <div class="actions"><button class="btn" type="button" data-act="check-build" ${S.slots.every(Boolean)?'':'disabled'}>Check</button></div>`}`;
+  S.say = S.checked ? repText(q.p) : `${q.p.who} said, ${directText(q.p)}`;
+}
+function checkBuild(q){
+  const c = chg(q.p);
+  const wrong = c.filter((ti,k) => S.slots[k]!==ti+':r');
+  const kinds = uniq(wrong.map(ti => q.p.d[ti][2]));
+  attempt(!wrong.length, kinds);
+  if (!S.checked){
+    // send the wrong words back to the tray; keep the right ones
+    c.forEach((ti,k) => { if (S.slots[k]!==ti+':r') S.slots[k] = null; });
+    S.msg = [`${wrong.length===1?'One space was':wrong.length+' spaces were'} wrong. Those words went back.`,
+      ...(S.tries>=2 ? kinds.map(k => KIND[k].hint) : ['Which words change in reported speech?'])];
+  }
+}
+
+/* ---------- Right or wrong? ---------- */
+function renderCheck(q){
+  const keep = q.swap ? [q.err] : [];
+  const t = q.p.d[q.err];
+  const ok = S.results[S.i];
+  stage.innerHTML = `
+    <p class="prompt">Is this reported speech correct, or is there a mistake?</p>
+    ${bubble(q.p)}
+    <div class="sentence-row"><p class="sentence revealed">${S.checked ? repHTML(q.p,{keep, col:true}) : repHTML(q.p,{keep})}</p>${speakBtn}</div>
+    <div class="choices">
+      <button type="button" class="choice ${S.checked&&S.pick==='right'?'picked':''}" data-rw="right" ${S.checked?'disabled':''}>Correct ✓</button>
+      <button type="button" class="choice silly ${S.checked&&S.pick==='wrong'?'picked':''}" data-rw="wrong" ${S.checked?'disabled':''}>Mistake ✗</button>
+    </div>
+    ${S.checked ? `<div class="fb ${ok?'ok':'no'}"><span class="fb-head">${ok?'Well done!':'Not quite.'}</span>
+       ${q.swap ? `<p>There is a mistake. <b class="ebad">${t[0]}</b> should change to <b class="c${kn(t)}">${R0(t)}</b>.</p><p class="revealed">${repHTML(q.p,{col:true})}</p>`
+                : `<p>It is correct. All the words that need to change have changed.</p>${changeList(q.p)}`}</div>${nextBtn()}` : ''}`;
+  S.say = repText(q.p, keep);
+}
+
+/* ---------- Write it ---------- */
+const esc = s => s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const core = s => s.toLowerCase().replace(/["“”‘’'.,!?]/g,' ').replace(/\s+/g,' ').trim();
+// every way of writing it: right answers (kept = []) and answers with words left unchanged (kept = [token indexes])
+function variants(it){
+  let combos = [{s:[], kept:[]}];
+  it.d.forEach((t,i) => {
+    const opts = isCh(t) ? t[1].split('|').map(w => ({w, bad:null})).concat([{w:t[0], bad:i}]) : [{w:t, bad:null}];
+    combos = combos.flatMap(c => opts.map(o => ({s:c.s.concat(o.w), kept: o.bad===null ? c.kept : c.kept.concat(o.bad)})));
+  });
+  const m = new Map();
+  combos.forEach(c => ['said that ','said '].forEach(sd => {
+    const k = core(`${it.who} ${sd}${c.s.join(' ')}`);
+    if (!m.has(k) || m.get(k).length > c.kept.length) m.set(k, c.kept);
+  }));
+  return m;
+}
+function mark(q, val){
+  const it = q.p, v = val.trim().replace(/\s+/g,' ');
+  if (!v) return {ok:false, msg:'Write the sentence here.'};
+  const kept = variants(it).get(core(v));
+  if (kept===undefined){
+    if (!/\bsaid\b/i.test(v)) return {ok:false, tags:['that'], msg:`Start with <b>${it.who} said that</b> …`};
+    // find which changing words are missing from what they wrote
+    const rest = ' ' + core(v).replace(/^.*?\bsaid( that)?\b/, '') + ' ';
+    const miss = chg(it).filter(i => !it.d[i][1].split('|').some(a => rest.includes(' '+core(a)+' ')));
+    if (miss.length){
+      const lines = miss.map(i => { const t = it.d[i]; return `Check the word for <b>${t[0]}</b>. It is ${art(KIND[t[2]].name)} <span class="c${kn(t)}">${KIND[t[2]].name}</span>.`; });
+      if (S.tries>=1) uniq(miss.map(i => it.d[i][2])).forEach(k => lines.push(KIND[k].hint));
+      return {ok:false, tags:uniq(miss.map(i => it.d[i][2])), msg:lines.join('<br>')};
+    }
+    return {ok:false, tags:['words'], msg:'Check your words. Look at the speech bubble.'};
+  }
+  if (kept.length){
+    const lines = kept.map(i => { const t = it.d[i]; return `<b>${t[0]}</b> needs to change. It is ${art(KIND[t[2]].name)} <span class="c${kn(t)}">${KIND[t[2]].name}</span>.`; });
+    if (S.tries>=1) uniq(kept.map(i => it.d[i][2])).forEach(k => lines.push(KIND[k].hint));
+    return {ok:false, tags:uniq(kept.map(i => it.d[i][2])), msg:lines.join('<br>')};
+  }
+  const fixes = [], tags = [];
+  if (/["“”]/.test(v)){ fixes.push('Take out the speech marks.'); tags.push('quotes'); }
+  if (/\bsaid\s*,/i.test(v)){ fixes.push('No comma after <b>said</b>.'); tags.push('comma'); }
+  if (v[0]!==v[0].toUpperCase()){ fixes.push('Start with a capital letter.'); tags.push('caps'); }
+  if (!/\.["”]?$/.test(v)){ fixes.push('End with a full stop.'); tags.push('stop'); }
+  return fixes.length ? {ok:false, tags, msg:'Almost! '+fixes.join(' ')} : {ok:true};
+}
+function renderWrite(q){
+  const m = S.mk, lock = S.checked;
+  stage.innerHTML = `
+    <p class="prompt">Write what ${q.p.who} said in reported speech.</p>
+    ${bubble(q.p)}
+    <div class="wrow ${m ? (m.ok?'ok':'no') : ''}">
+      <label class="wlabel" for="w0">${q.p.who} <span class="kw">said that</span> _____.</label>
+      <input class="winput" id="w0" data-w="0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.val)}" ${lock?'readonly':''}>
+      ${m ? `<p class="wfb">${m.ok ? '✓ Correct!' : m.msg}</p>` : ''}
+      ${S.checked && !(m && m.ok) ? `<p class="wmodel revealed">${repHTML(q.p,{col:true})}</p>` : ''}
+    </div>
+    ${S.checked ? changeList(q.p) : ''}
+    <div class="actions">${S.checked
+      ? `<button class="btn" type="button" data-act="next">${S.i===S.n-1?'See my score':'Next'}</button>`
+      : `${S.tries ? triesLeft() : ''}<button class="btn" type="button" data-act="check-write">Check</button>`}</div>`;
+  S.say = null;
+  if (!S.checked){ const el = document.getElementById('w0'); if (el && S.tries) el.focus(); }
+}
+
+/* ---------- Learn it ---------- */
+function renderLearn(){
+  const c = LEARN[S.i], last = S.i===S.n-1;
+  stage.innerHTML = `<div class="learn">
+    <div class="learn-head"><h2>${c.title}</h2>${c.say ? speakBtn : ''}</div>
+    ${c.html()}
+    <div class="actions">
+      ${S.i>0 ? `<button class="btn ghost" type="button" data-act="lback">← Back</button>` : ''}
+      ${last ? `<button class="btn" type="button" data-act="lstart">Start practising →</button>`
+             : `<button class="btn" type="button" data-act="lnext">Next →</button>`}
+    </div></div>`;
+  S.say = c.say || null;
+}
+
+/* ---------- Name ---------- */
+function renderName(){
+  stage.innerHTML = `<div class="namebox">
+    <label class="nm-label" for="nm">Type your name to start</label>
+    <input class="winput" id="nm" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+    <div class="actions">
+      <button class="btn ghost" type="button" data-act="setname" data-learn="1">📖 Learn it first</button>
+      <button class="btn" type="button" data-act="setname">Start practising</button>
+    </div>
+  </div>`;
+  S.say = null;
+  const nm = document.getElementById('nm'); if (nm) nm.focus();
+}
+function setName(learn){
+  const nm = document.getElementById('nm'); const v = nm ? nm.value.trim() : '';
+  if (!v){ if (nm) nm.focus(); return; }
+  PR.name = v; saveP();
+  if (learn) newRound('learn'); else render();
+}
+
+/* ---------- End ---------- */
+function renderEnd(){
+  const keys = Object.keys(MODES), nextMode = keys[keys.indexOf(S.mode)+1];
+  const st = starsFor(S.score, S.max);
+  stage.innerHTML = `<div class="end">
+    <div class="stars" aria-label="${st} stars">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div>
+    <h2>${S.score} out of ${S.max}</h2>
+    <p>${st===3?'Excellent! You know reported speech.':st===2?'Good work! Try again to get 3 stars.':'Keep practising. Change the person, action and time words.'}</p>
+    <div class="actions">
+      <button class="btn ${nextMode?'ghost':''}" type="button" data-act="again">Play again</button>
+      ${nextMode ? `<button class="btn" type="button" data-act="nextmode">${MODES[nextMode]} →</button>` : ''}
+    </div>
+  </div>`;
+}
+
+/* ---------- Build: placing and dragging ---------- */
+function placePart(id, k){
+  if (S.checked) return;
+  if (k===undefined) k = S.slots.indexOf(null);
+  if (k<0) return;
+  const was = S.slots.indexOf(id); if (was>-1) S.slots[was]=null;
+  S.slots[k] = id; render();
+}
+// Pointer drag works with mouse, finger and pen. A short tap still counts as a click.
+let drag=null, justDragged=false;
+stage.addEventListener('pointerdown', e => {
+  const c = e.target.closest('[data-part]'); if (!c || S.checked || S.mode!=='build') return;
+  drag = {id:c.dataset.part, x:e.clientX, y:e.clientY, el:c, ghost:null};
+});
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.ghost){
+    if (Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 8) return;
+    const r = drag.el.getBoundingClientRect();
+    drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('dragghost');
+    drag.ghost.style.width = r.width+'px'; drag.dx = drag.x-r.left; drag.dy = drag.y-r.top;
+    document.body.appendChild(drag.ghost); drag.el.classList.add('lifted');
+  }
+  e.preventDefault();
+  drag.ghost.style.left = (e.clientX-drag.dx)+'px'; drag.ghost.style.top = (e.clientY-drag.dy)+'px';
+  document.querySelectorAll('.oslot').forEach(s => s.classList.remove('over'));
+  const under = document.elementFromPoint(e.clientX, e.clientY); const sl = under && under.closest('[data-oslot]');
+  if (sl) sl.classList.add('over');
+}, {passive:false});
+function endDrag(e){
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.ghost) return;
+  d.ghost.remove(); justDragged = true; setTimeout(() => { justDragged=false; }, 350);
+  const under = e && document.elementFromPoint(e.clientX, e.clientY); const sl = under && under.closest('[data-oslot]');
+  if (sl) placePart(d.id, +sl.dataset.oslot); else render();
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', () => endDrag(null));
+
+/* ---------- Events ---------- */
+stage.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (justDragged && (t.dataset.part || t.dataset.oslot!==undefined)){ justDragged=false; return; }
+  const act = t.dataset.act;
+  const q = S.qs[S.i];
+  if (act==='setname') return setName(!!t.dataset.learn);
+  if (act==='lnext'){ S.i++; render(); try{ window.scrollTo(0,0); }catch(e){} return; }
+  if (act==='lback'){ S.i--; render(); try{ window.scrollTo(0,0); }catch(e){} return; }
+  if (act==='lstart'){ newRound(FIRST_MODE); try{ window.scrollTo(0,0); }catch(e){} return; }
+  if (act==='speak') return S.say ? speak(S.say) : null;
+  if (act==='next') return next();
+  if (act==='again') return newRound(S.mode);
+  if (act==='nextmode'){ const k=Object.keys(MODES); newRound(k[k.indexOf(S.mode)+1]); try{ window.scrollTo(0,0); }catch(e){} return; }
+  if (S.checked) return;
+  if (t.dataset.w!==undefined && S.mode==='spot'){ const k=+t.dataset.w; S.sel = S.sel.includes(k) ? S.sel.filter(x=>x!==k) : S.sel.concat(k); return render(); }
+  if (act==='check-spot'){ checkSpot(q); return render(); }
+  if (t.dataset.opt){ S.pick = t.dataset.opt; record(S.pick==='r', [q.p.d[q.gi][2]]); return render(); }
+  if (t.dataset.part){ placePart(t.dataset.part); return; }
+  if (t.dataset.oslot!==undefined){ const k=+t.dataset.oslot; if (S.slots[k]){ S.slots[k]=null; render(); } return; }
+  if (act==='check-build'){ checkBuild(q); return render(); }
+  if (t.dataset.rw){ S.pick = t.dataset.rw; record((S.pick==='wrong')===q.swap, q.swap ? [q.p.d[q.err][2]] : []); return render(); }
+  if (act==='check-write'){
+    S.mk = mark(q, S.val);
+    attempt(S.mk.ok, S.mk.tags);
+    return render();
+  }
+});
+stage.addEventListener('input', e => { if (e.target.id==='w0') S.val = e.target.value; });
+stage.addEventListener('keydown', e => {
+  if (e.target.id==='nm' && e.key==='Enter'){ e.preventDefault(); return setName(); }
+  if (e.target.id==='w0' && e.key==='Enter'){ e.preventDefault(); const b=stage.querySelector('[data-act="check-write"]'); if(b) b.click(); }
+});
+
+// tabs and rules strip
+$('#tabs').innerHTML = `<button class="tab" role="tab" data-mode="learn" aria-selected="false">📖 Learn it</button>` + Object.entries(MODES).map(([m,l]) => `<button class="tab" role="tab" data-mode="${m}" aria-selected="false">${l}</button>`).join('');
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (!PR.name) return render(); newRound(t.dataset.mode); try{ window.scrollTo(0,0); }catch(e){} }));
+$('#rules').innerHTML = RULES;
+
+let hints = true;
+try { const h = localStorage.getItem(KEY+'-hints'); if (h!==null) hints = h==='1'; } catch(e){}
+function applyHints(){
+  $('#rules').hidden = !hints;
+  const b = $('#hint-toggle'); b.textContent = hints ? 'Hide hints' : 'Show hints'; b.setAttribute('aria-pressed', String(hints));
+}
+$('#modes').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && PR.name){ newRound(b.dataset.go); try{ window.scrollTo(0,0); }catch(err){} } });
+$('#hint-toggle').addEventListener('click', () => { hints=!hints; try{ localStorage.setItem(KEY+'-hints', hints?'1':'0'); }catch(e){} applyHints(); });
+applyHints();
+try { speechSynthesis.getVoices(); } catch(e){}
+
+newRound(FIRST_MODE);
+</script>
+</body>
+</html>
