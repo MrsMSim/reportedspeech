@@ -198,8 +198,9 @@ button:focus-visible{outline:3px solid var(--kw);outline-offset:3px}
 .ex.bad .mark{color:var(--bad)} .ex.good .mark{color:var(--then)}
 .ex .tag{display:block;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.4}
 .down{text-align:center;font-family:var(--display);font-weight:800;font-size:30px;color:var(--muted);line-height:1;margin:-6px 0}
-.ltable{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ltable{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
 .lpair{background:var(--sky);border-radius:12px;padding:8px 12px;font-size:20px;font-weight:500;text-align:center}
+.strike{text-decoration:line-through 3px var(--bad);color:var(--muted)}
 .tip{background:var(--kw-soft);border:2px solid var(--amber-line);border-radius:14px;padding:10px 16px;font-size:19px}
 
 @media (max-width:640px){
@@ -259,12 +260,21 @@ const ITEMS = [
   {who:'The girls',e:'👧👧', x:'🏆', d:[['our','their','p'],'team',['is','was','t'],'the best']},
   {who:'Dad',      e:'👨', x:'🍳', d:[['I','he','p'],['will','would','t'],'cook dinner',['tonight','that night','w']]},
   {who:'Lily',     e:'👧', x:'🍪', d:[['these','those','w'],'cookies',['are','were','t'],'yummy']},
-  {who:'Sam',      e:'👦', x:'🌈', d:[['I','he','p'],['can','could','t'],'see a rainbow',['now','then','w']]}
+  {who:'Sam',      e:'👦', x:'🌈', d:[['I','he','p'],['can','could','t'],'see a rainbow',['now','then','w']]},
+  {who:'Kumar',    e:'👦', x:'👵', d:[['I','he','p'],['will','would','t'],'visit',['my','his','p'],'grandma',['next week','the following week|the next week|the week after','w']]},
+  {who:'Aunty May',e:'👩', x:'✈️', d:[['we','they','p'],['will','would','t'],'fly to Japan',['next month','the following month|the next month|the month after','w']]},
+  {who:'Nadia',    e:'👧', x:'🎒', d:[['I','she','p'],['will','would','t'],'be in P5',['next year','the following year|the next year|the year after','w']]},
+  {who:'Leo',      e:'👦', x:'🏅', d:[['I','he','p'],['won','had won','t'],'a medal',['last week','the week before|the previous week','w']]},
+  {who:'Aisha',    e:'👧', x:'🏝️', d:[['my','her','p'],'family',['visited','had visited','t'],'Penang',['last month','the month before|the previous month','w']]},
+  {who:'Grandma',  e:'👵', x:'🏠', d:[['we','they','p'],['moved','had moved','t'],['here','there','w'],['last year','the year before|the previous year','w']]},
+  {who:'Wei Ming', e:'👦', x:'🏸', d:[['I','he','p'],['played','had played','t'],'badminton',['yesterday','the day before|the previous day','w']]},
+  {who:'Zara',     e:'👧', x:'⏰', d:[['I','she','p'],['was','had been','t'],'late for school',['yesterday','the day before|the previous day','w']]},
+  {who:'Daniel',   e:'👦', x:'🦷', d:[['I','he','p'],['lost','had lost','t'],['my','his','p'],'tooth',['today','that day','w']]}
 ];
 const KIND = {
   p:{n:1, name:'person word', hint:'Person words change to match the speaker: <b>I</b> → <b>he / she</b>, <b>my</b> → <b>his / her</b>, <b>we</b> → <b>they</b>, <b>our</b> → <b>their</b>.'},
-  t:{n:2, name:'action word', hint:'Action words go back in time: <b>am / is</b> → <b>was</b>, <b>are</b> → <b>were</b>, <b>will</b> → <b>would</b>, <b>can</b> → <b>could</b>, <b>have</b> → <b>had</b>, <b>like</b> → <b>liked</b>.'},
-  w:{n:3, name:'time or place word', hint:'Time and place words change: <b>today</b> → <b>that day</b>, <b>tomorrow</b> → <b>the next day</b>, <b>tonight</b> → <b>that night</b>, <b>now</b> → <b>then</b>, <b>here</b> → <b>there</b>, <b>this</b> → <b>that</b>, <b>these</b> → <b>those</b>.'}
+  t:{n:2, name:'action word', hint:'Action words go back in time: <b>am / is</b> → <b>was</b>, <b>are</b> → <b>were</b>, <b>will</b> → <b>would</b>, <b>can</b> → <b>could</b>, <b>have</b> → <b>had</b>, <b>like</b> → <b>liked</b>. If it already happened, add <b>had</b>: <b>won</b> → <b>had won</b>, <b>was</b> → <b>had been</b>.'},
+  w:{n:3, name:'time or place word', hint:'Time and place words change: <b>today</b> → <b>that day</b>, <b>tomorrow</b> → <b>the next day</b>, <b>tonight</b> → <b>that night</b>, <b>now</b> → <b>then</b>, <b>here</b> → <b>there</b>, <b>this</b> → <b>that</b>, <b>these</b> → <b>those</b>, <b>yesterday</b> → <b>the day before</b>, <b>last week</b> → <b>the week before</b>, <b>next week</b> → <b>the following week</b> (the same for month and year).'}
 };
 const MODES = {spot:'What changes?', pick:'Pick the word', build:'Build it', check:'Right or wrong?', write:'Write it'};
 const TAGS = {
@@ -296,10 +306,17 @@ const LEARN = [
      <div class="ltable">${['am / is → was','are → were','will → would','can → could','have → had','like → liked'].map(s=>`<div class="lpair c2">${s}</div>`).join('')}</div>
      <p class="ex">Ravi said, “I <span class="e2">can</span> swim.”<br>Ravi <span class="kw">said that</span> he <span class="e2">could</span> swim.</p>`,
    say:'Action words go back in time. Am and is become was. Are becomes were. Will becomes would. Can becomes could.'},
-  {title:'3. Time and place words',
-   html:()=>`<div class="ltable">${['today → that day','tomorrow → the next day','tonight → that night','now → then','here → there','this → that','these → those'].map(s=>`<div class="lpair c3">${s}</div>`).join('')}</div>
-     <p class="ex">Ben said, “I want to play <span class="e3">here</span>.”<br>Ben <span class="kw">said that</span> he wanted to play <span class="e3">there</span>.</p>`,
-   say:'Time and place words change. Today becomes that day. Tomorrow becomes the next day. Now becomes then. Here becomes there. This becomes that.'},
+  {title:'3. Already happened? Add had',
+   html:()=>`<p class="lp">If the action <b>already happened</b>, it goes back even further. Add <b>had</b>.</p>
+     <div class="ltable">${['won → had won','was → had been','played → had played','visited → had visited','went → had gone','lost → had lost'].map(s=>`<div class="lpair c2">${s}</div>`).join('')}</div>
+     <p class="ex">Leo said, “I <span class="e2">won</span> a medal.”<br>Leo <span class="kw">said that</span> he <span class="e2">had won</span> a medal.</p>
+     <p class="tip">Use the right word after <b>had</b>: had <b>gone</b>, not had <span class="strike">went</span>. Had <b>been</b>, not had <span class="strike">was</span>.</p>`,
+   say:'If the action already happened, add had. Won becomes had won. Was becomes had been. Went becomes had gone.'},
+  {title:'4. Time and place words',
+   html:()=>`<div class="ltable">${['today → that day','tonight → that night','tomorrow → the next day','yesterday → the day before','next week → the following week','last week → the week before','now → then','here → there','this → that','these → those'].map(s=>`<div class="lpair c3">${s}</div>`).join('')}</div>
+     <p class="ex">Ben said, “I want to play <span class="e3">here</span>.”<br>Ben <span class="kw">said that</span> he wanted to play <span class="e3">there</span>.</p>
+     <p class="tip"><b>Month</b> and <b>year</b> work the same way as week: next month → the following month, last year → the year before.</p>`,
+   say:'Time and place words change. Today becomes that day. Tomorrow becomes the next day. Yesterday becomes the day before. Next week becomes the following week. Last week becomes the week before. Month and year work the same way.'},
   {title:'Watch out!',
    html:()=>`<p class="lp">Not every word changes. Only change the <span class="c1">person</span>, <span class="c2">action</span> and <span class="c3">time or place</span> words.</p>
      ${bubble(ITEMS[8])}
@@ -310,8 +327,8 @@ const LEARN = [
 ];
 const RULES = `
   <div class="rule k1"><span class="rule-word">Person words</span><p>I → he / she<br>my → his / her<br>we → they · our → their</p></div>
-  <div class="rule k2"><span class="rule-word">Action words</span><p>am / is → was · are → were<br>will → would · can → could<br>have → had · like → liked</p></div>
-  <div class="rule k3"><span class="rule-word">Time &amp; place</span><p>today → that day<br>tomorrow → the next day<br>now → then · here → there<br>this → that · these → those</p></div>
+  <div class="rule k2"><span class="rule-word">Action words</span><p>am / is → was · are → were<br>will → would · can → could<br>have → had · like → liked<br>won → had won · was → had been</p></div>
+  <div class="rule k3"><span class="rule-word">Time &amp; place</span><p>today → that day · now → then<br>tomorrow → the next day<br>yesterday → the day before<br>next week → the following week<br>last week → the week before<br>here → there · this → that</p></div>
   <p class="rule-note">Take out the comma and the speech marks. Write <b class="kwc">said that</b>.</p>`;
 
 /* ---------- Helpers ---------- */
