@@ -212,6 +212,10 @@ button:focus-visible{outline:3px solid var(--kw);outline-offset:3px}
   .spk{min-width:56px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* instructions: big, dark and boxed so students do not skip them */
+.prompt{margin:0;color:var(--ink);font-size:clamp(19px,3.8vw,22px);font-weight:500;line-height:1.45;background:var(--kw-soft);border:2px solid var(--amber-line);border-left-width:8px;border-radius:14px;padding:10px 16px}
+.prompt::before{content:"👉";font-family:var(--emoji);margin-right:10px}
+.prompt b{font-weight:700}
 </style>
 </head>
 <body>
