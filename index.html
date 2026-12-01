@@ -401,29 +401,31 @@ const ITEMS_P6 = [
   {who:'Kayley',     e:'👧', x:'🧮', d:[['I','she','p'],['took','had taken','t'],['this','that','w'],'calculator from Centre City Books']},
   {who:'Aini',       e:'👧', x:'🍛', d:[['I','she','p'],['ate','had eaten','t'],'dinner']},
   {who:'Jade',       e:'👧', x:'📒', d:[['I','she','p'],['bought','had bought','t'],['my','her','p'],'exercise books',['yesterday','the day before|the previous day','w']]},
-  {who:'Ravi',       e:'👦', x:'🎨', d:[['I','he','p'],['drew','had drawn','t'],'a painting during Art',['last week','the week before|the previous week','w']]},
+  {who:'Jane',       e:'👧', x:'🎨', ws:1, d:[['I','she','p'],['drew','had drawn','t'],'a beautiful painting during Art class',['last week','the week before|the previous week','w']]},
   // present perfect → past perfect
   {who:'Devi',       e:'👧', x:'🏆', d:[['I','she','p'],['have won','had won','t'],'the race']},
   {who:'Jade',       e:'👧', x:'🙅', d:[['I','she','p'],['have never taken','had never taken','t'],'anything before']},
   {who:'Kayley',     e:'👧', x:'🎒', d:[['I','she','p'],['have got','had got','t'],'half',['my','her','p'],'stuff']},
-  {who:'Kate',       e:'👧', x:'📚', d:[['I','she','p'],['have finished','had finished','t'],'reading',['this','that','w'],'thick novel']},
+  {who:'Kate',       e:'👧', x:'📚', ws:2, v:'exclaimed', end:'!', d:[['I','she','p'],['have finally completed','had finally completed','t'],'reading the thick novel']},
   // past progressive → past perfect progressive
   {who:'Liling',     e:'👧', x:'📝', d:[['I','she','p'],['was thinking','had been thinking','t'],'about the test']},
-  {who:'The officer',e:'👮', x:'🍜', d:['many people',['were eating','had been eating','t'],'at the hawker centre']},
+  {who:'The officer',e:'👮', x:'🍜', ws:3, v:'explained', d:['many people',['were eating','had been eating','t'],'at the hawker centre across the road']},
   {who:'Mrs Hall',   e:'👩', x:'👀', d:[['I','she','p'],['was watching','had been watching','t'],'the girl at the counter']},
   // present perfect progressive → past perfect progressive
   {who:'Paul',       e:'👦', x:'🚲', d:[['I','he','p'],['have been cycling','had been cycling','t'],'through heavy traffic for years']},
-  {who:'Wei Ning',   e:'👧', x:'🧩', d:[['I','she','p'],['have been working','had been working','t'],'on new ways to solve',['these','those','w'],'problem sums']},
+  {who:'Wei Ning',   e:'👧', x:'🧩', ws:4, d:[['I','she','p'],['have been working','had been working','t'],'on new ways to solve',['these','those','w'],'problem sums']},
   {who:'Jade',       e:'👧', x:'🧹', d:[['I','she','p'],['have been vacuuming','had been vacuuming','t'],['this','that','w'],'shop every morning']},
-  {who:'Uncle Lim',  e:'👴', x:'🏪', d:[['I','he','p'],['have been running','had been running','t'],['my','his','p'],'shop',['here','there','w'],'for ten years']}
+  {who:'Uncle Lim',  e:'👴', x:'🏪', ws:5, v:'remarked', d:[['I','he','p'],['am','was','t'],'thankful to Suzi who',['has helped','had helped','t'],['me','him','p'],['this week','that week','w'],'to manage',['my','his','p'],'shop']}
 ];
 const ITEMS = P6 ? ITEMS_P6 : ITEMS_P4;
+const vb = it => it.v || 'said';   // the saying verb: said, exclaimed, explained, remarked
 const KIND = {
   p:{n:1, name:'person word', hint:'Person words change to match the speaker: <b>I</b> → <b>he / she</b>, <b>my</b> → <b>his / her</b>, <b>we</b> → <b>they</b>, <b>our</b> → <b>their</b>.'},
   t:{n:2, name:'action word', hint: P6 ? 'Action words go one step back in time. <b>took</b> / <b>have taken</b> → <b>had taken</b> (had + past participle). <b>was thinking</b> / <b>have been thinking</b> → <b>had been thinking</b> (had been + -ing). Is there an <b>-ing</b> word? Then use <b>had been</b>.' : 'Action words go back in time: <b>am / is</b> → <b>was</b>, <b>are</b> → <b>were</b>, <b>will</b> → <b>would</b>, <b>can</b> → <b>could</b>, <b>have</b> → <b>had</b>, <b>like</b> → <b>liked</b>. If it already happened, add <b>had</b>: <b>won</b> → <b>had won</b>, <b>was</b> → <b>had been</b>.'},
   w:{n:3, name:'time or place word', hint:'Time and place words change: <b>today</b> → <b>that day</b>, <b>tomorrow</b> → <b>the next day</b>, <b>tonight</b> → <b>that night</b>, <b>now</b> → <b>then</b>, <b>here</b> → <b>there</b>, <b>this</b> → <b>that</b>, <b>these</b> → <b>those</b>, <b>yesterday</b> → <b>the day before</b>, <b>last week</b> → <b>the week before</b>, <b>next week</b> → <b>the following week</b> (the same for month and year).'}
 };
 const MODES = {spot:'What changes?', pick:'Pick the word', build:'Build it', check:'Right or wrong?', write:'Write it'};
+if (P6) MODES.ws = 'Worksheet (LS1.2)';
 const TAGS = {
   p:'person words (I → he / she)', t:'action words (am → was)', w:'time and place words (today → that day)',
   spot:'finding the words that change', that:'starting with "said that"', quotes:'taking out the speech marks',
@@ -508,7 +510,7 @@ const RULES_P6 = `
   <div class="rule k1"><span class="rule-word">Person words</span><p>I → he / she<br>my → his / her<br>we → they · our → their</p></div>
   <div class="rule k2"><span class="rule-word">Action words</span><p>took / have taken → <b>had taken</b><br>was thinking / have been thinking<br>→ <b>had been thinking</b><br>-ing? Use <b>had been</b>.</p></div>
   <div class="rule k3"><span class="rule-word">Time &amp; place</span><p>today → that day · now → then<br>yesterday → the day before<br>last week → the week before<br>here → there · this → that<br>these → those</p></div>
-  <p class="rule-note">Take out the comma and the speech marks. Write <b class="kwc">said that</b>.</p>`;
+  <p class="rule-note">Take out the comma and the speech marks. Write <b class="kwc">said that</b> (or <b>exclaimed that</b>, <b>explained that</b>, <b>remarked that</b>). Keep the same saying word.</p>`;
 const LEARN = P6 ? LEARN_P6 : LEARN_P4;
 
 /* ---------- Helpers ---------- */
@@ -526,10 +528,10 @@ const kn = t => KIND[t[2]].n;
 const art = w => /^[aeiou]/i.test(w) ? 'an' : 'a';
 const arrow = t => `<span class="chip k${kn(t)}"><b>${t[0]}</b> → <b>${R0(t)}</b></span>`;
 
-const directText = it => cap(it.d.map(t => isCh(t) ? t[0] : t).join(' ')) + '.';
+const directText = it => cap(it.d.map(t => isCh(t) ? t[0] : t).join(' ')) + (it.end || '.');
 function directHTML(it, col){
   return it.d.map((t,i) => { let w = isCh(t) ? t[0] : t; if (i===0) w = cap(w);
-    return isCh(t) && col ? `<span class="e${kn(t)}">${w}</span>` : w; }).join(' ') + '.';
+    return isCh(t) && col ? `<span class="e${kn(t)}">${w}</span>` : w; }).join(' ') + (it.end || '.');
 }
 // o.keep = token indexes left unchanged (a mistake); o.gap = token index shown as a gap; o.col = colour the changes
 function repHTML(it, o={}){
@@ -539,13 +541,13 @@ function repHTML(it, o={}){
     const kept = o.keep && o.keep.includes(i), w = kept ? t[0] : R0(t);
     return o.col ? `<span class="${kept ? 'ebad' : 'e'+kn(t)}">${w}</span>` : w;
   }).join(' ');
-  return `${it.who} <span class="kw">said that</span> ${body}.`;
+  return `${it.who} <span class="kw">${vb(it)} that</span> ${body}.`;
 }
-const repText = (it, keep=[]) => `${it.who} said that ${it.d.map((t,i) => !isCh(t) ? t : keep.includes(i) ? t[0] : R0(t)).join(' ')}.`;
+const repText = (it, keep=[]) => `${it.who} ${vb(it)} that ${it.d.map((t,i) => !isCh(t) ? t : keep.includes(i) ? t[0] : R0(t)).join(' ')}.`;
 function bubble(it, inner, showDirect=true){
   return `<div class="say"><div class="spk"><span class="emo" aria-hidden="true">${it.e}</span><span class="spk-name">${it.who}</span></div>
     <div style="flex:1;min-width:0"><div class="bub"><span class="emo sm" aria-hidden="true">${it.x}</span><p class="bub-t">${inner || directHTML(it)}</p></div>
-    ${showDirect ? `<p class="direct">Direct speech: <b>${it.who} said, “${directText(it)}”</b></p>` : ''}</div></div>`;
+    ${showDirect ? `<p class="direct">Direct speech: <b>${it.who} ${vb(it)}, “${directText(it)}”</b></p>` : ''}</div></div>`;
 }
 
 function speak(text){
@@ -623,8 +625,8 @@ function newRound(mode){
     S = { mode, n:LEARN.length, max:0, i:0, score:0, results:[], done:false, qs:[] };
     return render();
   }
-  const n = mode==='write' ? 6 : N;
-  let items=[]; while(items.length<n) items = items.concat(shuffle(ITEMS));
+  const n = mode==='write' ? 6 : mode==='ws' ? ITEMS.filter(x => x.ws).length : N;
+  let items=[]; if (mode==='ws') items = ITEMS.filter(x => x.ws).sort((a,b) => a.ws-b.ws); else while(items.length<n) items = items.concat(shuffle(ITEMS));
   const swaps = shuffle(Array.from({length:n},(_,i)=>i<n/2));
   S = { mode, n, max:n, i:0, score:0, results:[], done:false,
         qs: items.slice(0,n).map((p,i) => ({p, swap:swaps[i], gi:pickOne(chg(p)), err:pickOne(chg(p)), opts:shuffle(['r','d'])})) };
@@ -690,7 +692,7 @@ function render(){
   if (ML.needsPick()) return renderName();
   if (S.mode==='learn') return renderLearn();
   if (S.done) return renderEnd();
-  ({spot:renderSpot, pick:renderPick, build:renderBuild, check:renderCheck, write:renderWrite})[S.mode](S.qs[S.i]);
+  ({spot:renderSpot, pick:renderPick, build:renderBuild, check:renderCheck, write:renderWrite, ws:renderWrite})[S.mode](S.qs[S.i]);
 }
 const speakBtn = `<button class="speak" type="button" data-act="speak" aria-label="Read aloud">🔊 Read</button>`;
 
@@ -718,7 +720,7 @@ function renderSpot(q){
       ? `<div class="fb ${ok?'ok':'no'}"><span class="fb-head">${ok?okHead():'Not quite.'}</span>
            <p>These words change:</p>${changeList(q.p)}<p class="revealed" style="margin-top:6px">${repHTML(q.p,{col:true})}</p></div>${nextBtn()}`
       : `<div class="actions"><button class="btn" type="button" data-act="check-spot" ${S.sel.length?'':'disabled'}>Check</button></div>`}`;
-  S.say = S.checked ? repText(q.p) : `${q.p.who} said, ${directText(q.p)}`;
+  S.say = S.checked ? repText(q.p) : `${q.p.who} ${vb(q.p)}, ${directText(q.p)}`;
 }
 function checkSpot(q){
   const ws = wordsOf(q.p);
@@ -747,7 +749,7 @@ function renderPick(q){
     <div class="choices">${q.opts.map(o => `<button type="button" class="choice word ${S.checked&&S.pick===o?'picked':''}" data-opt="${o}" ${S.checked?'disabled':''}>${txt(o)}</button>`).join('')}</div>
     ${S.checked ? `<div class="fb ${ok?'ok':'no'}"><span class="fb-head">${ok?'Well done!':'Not quite.'}</span>
         <p><b>${t[0]}</b> is ${art(KIND[t[2]].name)} <span class="c${kn(t)}">${KIND[t[2]].name}</span>. It changes to <b class="c${kn(t)}">${R0(t)}</b>.</p></div>${nextBtn()}` : ''}`;
-  S.say = S.checked ? repText(q.p) : `${q.p.who} said, ${directText(q.p)}`;
+  S.say = S.checked ? repText(q.p) : `${q.p.who} ${vb(q.p)}, ${directText(q.p)}`;
 }
 
 /* ---------- Build it (drag or tap) ---------- */
@@ -765,13 +767,13 @@ function renderBuild(q){
   stage.innerHTML = `
     <p class="prompt">Build the reported speech. Drag the words into the spaces, or tap them. Careful: some words do not fit!</p>
     ${bubble(q.p)}
-    <p class="frame oframe">${q.p.who} <span class="kw">said that</span> ${body}.</p>
+    <p class="frame oframe">${q.p.who} <span class="kw">${vb(q.p)} that</span> ${body}.</p>
     ${!S.checked && S.tries ? retryBox(S.msg) : ''}
     ${S.checked
       ? `<div class="fb ${ok?'ok':'no'}"><span class="fb-head">${ok?okHead():'Not quite.'}</span>${ok?'':`<p class="revealed">${repHTML(q.p,{col:true})}</p>`}${changeList(q.p)}</div>${nextBtn()}`
       : `<div class="pcards">${left.length ? left.map(id => `<button type="button" class="pcard" data-part="${id}">${cardText(q.p,id)}</button>`).join('') : '<span class="tray-empty">All spaces filled. Press Check!</span>'}</div>
          <div class="actions"><button class="btn" type="button" data-act="check-build" ${S.slots.every(Boolean)?'':'disabled'}>Check</button></div>`}`;
-  S.say = S.checked ? repText(q.p) : `${q.p.who} said, ${directText(q.p)}`;
+  S.say = S.checked ? repText(q.p) : `${q.p.who} ${vb(q.p)}, ${directText(q.p)}`;
 }
 function checkBuild(q){
   const c = chg(q.p);
@@ -816,7 +818,7 @@ function variants(it){
     combos = combos.flatMap(c => opts.map(o => ({s:c.s.concat(o.w), kept: o.bad===null ? c.kept : c.kept.concat(o.bad)})));
   });
   const m = new Map();
-  combos.forEach(c => ['said that ','said '].forEach(sd => {
+  combos.forEach(c => [vb(it)+' that ', vb(it)+' '].forEach(sd => {
     const k = core(`${it.who} ${sd}${c.s.join(' ')}`);
     if (!m.has(k) || m.get(k).length > c.kept.length) m.set(k, c.kept);
   }));
@@ -827,9 +829,9 @@ function mark(q, val){
   if (!v) return {ok:false, msg:'Write the sentence here.'};
   const kept = variants(it).get(core(v));
   if (kept===undefined){
-    if (!/\bsaid\b/i.test(v)) return {ok:false, tags:['that'], msg:`Start with <b>${it.who} said that</b> …`};
+    if (!new RegExp('\\b'+vb(it)+'\\b','i').test(v)) return {ok:false, tags:['that'], msg:`Start with <b>${it.who} ${vb(it)} that</b> …`};
     // find which changing words are missing from what they wrote
-    const rest = ' ' + core(v).replace(/^.*?\bsaid( that)?\b/, '') + ' ';
+    const rest = ' ' + core(v).replace(new RegExp('^.*?\\b'+vb(it)+'( that)?\\b'), '') + ' ';
     const miss = chg(it).filter(i => !it.d[i][1].split('|').some(a => rest.includes(' '+core(a)+' ')));
     if (miss.length){
       const lines = miss.map(i => { const t = it.d[i]; return `Check the word for <b>${t[0]}</b>. It is ${art(KIND[t[2]].name)} <span class="c${kn(t)}">${KIND[t[2]].name}</span>.`; });
@@ -845,7 +847,7 @@ function mark(q, val){
   }
   const fixes = [], tags = [];
   if (/["“”]/.test(v)){ fixes.push('Take out the speech marks.'); tags.push('quotes'); }
-  if (/\bsaid\s*,/i.test(v)){ fixes.push('No comma after <b>said</b>.'); tags.push('comma'); }
+  if (new RegExp('\\b'+vb(it)+'\\s*,','i').test(v)){ fixes.push(`No comma after <b>${vb(it)}</b>.`); tags.push('comma'); }
   if (v[0]!==v[0].toUpperCase()){ fixes.push('Start with a capital letter.'); tags.push('caps'); }
   if (!/\.["”]?$/.test(v)){ fixes.push('End with a full stop.'); tags.push('stop'); }
   return fixes.length ? {ok:false, tags, msg:'Almost! '+fixes.join(' ')} : {ok:true};
@@ -853,10 +855,10 @@ function mark(q, val){
 function renderWrite(q){
   const m = S.mk, lock = S.checked;
   stage.innerHTML = `
-    <p class="prompt">Write what ${q.p.who} said in reported speech.</p>
+    <p class="prompt">Write what ${q.p.who} ${vb(q.p)} in reported speech.</p>
     ${bubble(q.p)}
     <div class="wrow ${m ? (m.ok?'ok':'no') : ''}">
-      <label class="wlabel" for="w0">${q.p.who} <span class="kw">said that</span> _____.</label>
+      <label class="wlabel" for="w0">${q.p.who} <span class="kw">${vb(q.p)} that</span> _____.</label>
       <input class="winput" id="w0" data-w="0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.val)}" ${lock?'readonly':''}>
       ${m ? `<p class="wfb">${m.ok ? '✓ Correct!' : m.msg}</p>` : ''}
       ${S.checked && !(m && m.ok) ? `<p class="wmodel revealed">${repHTML(q.p,{col:true})}</p>` : ''}
