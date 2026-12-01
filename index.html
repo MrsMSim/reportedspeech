@@ -825,8 +825,11 @@ function variants(it){
   return m;
 }
 function mark(q, val){
-  const it = q.p, v = val.trim().replace(/\s+/g,' ');
+  const it = q.p;
+  let v = val.trim().replace(/\s+/g,' ');
   if (!v) return {ok:false, msg:'Write the sentence here.'};
+  // The box is labelled "Jane said that _____", so students may type only the part after "that". Accept that too.
+  if (!new RegExp('\\b'+vb(it)+'\\b','i').test(v)) v = `${it.who} ${vb(it)} that ${v.replace(/^that\s+/i,'')}`;
   const kept = variants(it).get(core(v));
   if (kept===undefined){
     if (!new RegExp('\\b'+vb(it)+'\\b','i').test(v)) return {ok:false, tags:['that'], msg:`Start with <b>${it.who} ${vb(it)} that</b> …`};
@@ -858,7 +861,7 @@ function renderWrite(q){
     <p class="prompt">Write what ${q.p.who} ${vb(q.p)} in reported speech.</p>
     ${bubble(q.p)}
     <div class="wrow ${m ? (m.ok?'ok':'no') : ''}">
-      <label class="wlabel" for="w0">${q.p.who} <span class="kw">${vb(q.p)} that</span> _____.</label>
+      <label class="wlabel" for="w0">${q.p.who} <span class="kw">${vb(q.p)} that</span> _____.<br><small>Type the rest of the sentence, or the whole sentence. End with a full stop.</small></label>
       <input class="winput" id="w0" data-w="0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.val)}" ${lock?'readonly':''}>
       ${m ? `<p class="wfb">${m.ok ? '✓ Correct!' : m.msg}</p>` : ''}
       ${S.checked && !(m && m.ok) ? `<p class="wmodel revealed">${repHTML(q.p,{col:true})}</p>` : ''}
