@@ -216,12 +216,19 @@ button:focus-visible{outline:3px solid var(--kw);outline-offset:3px}
 .prompt{margin:0;color:var(--ink);font-size:clamp(19px,3.8vw,22px);font-weight:500;line-height:1.45;background:var(--kw-soft);border:2px solid var(--amber-line);border-left-width:8px;border-radius:14px;padding:10px 16px}
 .prompt::before{content:"👉";font-family:var(--emoji);margin-right:10px}
 .prompt b{font-weight:700}
+/* level switch: P4 = person, action, time words; P6 = past perfect and past perfect progressive */
+.lvl{display:flex;gap:4px;background:var(--card);padding:5px;border-radius:999px;border:2px solid var(--line)}
+.lvl button{font:inherit;font-size:15px;font-weight:700;border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:999px;cursor:pointer;min-height:40px}
+.lvl button[aria-pressed="true"]{background:var(--then);color:#fff}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1><span class="c1">Reported</span> <span class="c2">Speech</span></h1>
+    <div class="lvl" role="group" aria-label="Level">
+      <button type="button" data-level="p4">P4</button><button type="button" data-level="p6">P6</button>
+    </div>
     <div class="tabs" role="tablist" aria-label="Activity" id="tabs"></div>
   </header>
   <div class="band new" id="band" aria-live="polite">
@@ -355,7 +362,14 @@ const ML = (() => {
    d = the speaker's words. A plain string never changes.
    [direct, reported, kind] is a word that changes. kind: p = person word, t = action word, w = time or place word.
    Write extra accepted answers with | (the first one is shown). */
-const ITEMS = [
+/* Level: ?level=p6 in the link, else the last level used on this device. Switching level reloads the page. */
+const LEVEL = (() => {
+  const q = new URLSearchParams(location.search).get('level');
+  if (q==='p4' || q==='p6') return q;
+  try { return localStorage.getItem('rs-level')==='p6' ? 'p6' : 'p4'; } catch(e){ return 'p4'; }
+})();
+const P6 = LEVEL==='p6';
+const ITEMS_P4 = [
   {who:'Mei',      e:'👧', x:'😴', d:[['I','she','p'],['am','was','t'],'tired',['today','that day','w']]},
   {who:'Ali',      e:'👦', x:'📚', d:[['I','he','p'],['will','would','t'],'finish',['my','his','p'],'homework',['tomorrow','the next day|the following day','w']]},
   {who:'Siti',     e:'👧', x:'🐱', d:[['my','her','p'],'cat',['is','was','t'],'sick']},
@@ -380,9 +394,33 @@ const ITEMS = [
   {who:'Zara',     e:'👧', x:'⏰', d:[['I','she','p'],['was','had been','t'],'late for school',['yesterday','the day before|the previous day','w']]},
   {who:'Daniel',   e:'👦', x:'🦷', d:[['I','he','p'],['lost','had lost','t'],['my','his','p'],'tooth',['today','that day','w']]}
 ];
+/* P6 (STELLAR P6 Unit 1, Stop Thief): simple past / present perfect → past perfect;
+   past progressive / present perfect progressive → past perfect progressive. */
+const ITEMS_P6 = [
+  // simple past → past perfect
+  {who:'Kayley',     e:'👧', x:'🧮', d:[['I','she','p'],['took','had taken','t'],['this','that','w'],'calculator from Centre City Books']},
+  {who:'Aini',       e:'👧', x:'🍛', d:[['I','she','p'],['ate','had eaten','t'],'dinner']},
+  {who:'Jade',       e:'👧', x:'📒', d:[['I','she','p'],['bought','had bought','t'],['my','her','p'],'exercise books',['yesterday','the day before|the previous day','w']]},
+  {who:'Ravi',       e:'👦', x:'🎨', d:[['I','he','p'],['drew','had drawn','t'],'a painting during Art',['last week','the week before|the previous week','w']]},
+  // present perfect → past perfect
+  {who:'Devi',       e:'👧', x:'🏆', d:[['I','she','p'],['have won','had won','t'],'the race']},
+  {who:'Jade',       e:'👧', x:'🙅', d:[['I','she','p'],['have never taken','had never taken','t'],'anything before']},
+  {who:'Kayley',     e:'👧', x:'🎒', d:[['I','she','p'],['have got','had got','t'],'half',['my','her','p'],'stuff']},
+  {who:'Kate',       e:'👧', x:'📚', d:[['I','she','p'],['have finished','had finished','t'],'reading',['this','that','w'],'thick novel']},
+  // past progressive → past perfect progressive
+  {who:'Liling',     e:'👧', x:'📝', d:[['I','she','p'],['was thinking','had been thinking','t'],'about the test']},
+  {who:'The officer',e:'👮', x:'🍜', d:['many people',['were eating','had been eating','t'],'at the hawker centre']},
+  {who:'Mrs Hall',   e:'👩', x:'👀', d:[['I','she','p'],['was watching','had been watching','t'],'the girl at the counter']},
+  // present perfect progressive → past perfect progressive
+  {who:'Paul',       e:'👦', x:'🚲', d:[['I','he','p'],['have been cycling','had been cycling','t'],'through heavy traffic for years']},
+  {who:'Wei Ning',   e:'👧', x:'🧩', d:[['I','she','p'],['have been working','had been working','t'],'on new ways to solve',['these','those','w'],'problem sums']},
+  {who:'Jade',       e:'👧', x:'🧹', d:[['I','she','p'],['have been vacuuming','had been vacuuming','t'],['this','that','w'],'shop every morning']},
+  {who:'Uncle Lim',  e:'👴', x:'🏪', d:[['I','he','p'],['have been running','had been running','t'],['my','his','p'],'shop',['here','there','w'],'for ten years']}
+];
+const ITEMS = P6 ? ITEMS_P6 : ITEMS_P4;
 const KIND = {
   p:{n:1, name:'person word', hint:'Person words change to match the speaker: <b>I</b> → <b>he / she</b>, <b>my</b> → <b>his / her</b>, <b>we</b> → <b>they</b>, <b>our</b> → <b>their</b>.'},
-  t:{n:2, name:'action word', hint:'Action words go back in time: <b>am / is</b> → <b>was</b>, <b>are</b> → <b>were</b>, <b>will</b> → <b>would</b>, <b>can</b> → <b>could</b>, <b>have</b> → <b>had</b>, <b>like</b> → <b>liked</b>. If it already happened, add <b>had</b>: <b>won</b> → <b>had won</b>, <b>was</b> → <b>had been</b>.'},
+  t:{n:2, name:'action word', hint: P6 ? 'Action words go one step back in time. <b>took</b> / <b>have taken</b> → <b>had taken</b> (had + past participle). <b>was thinking</b> / <b>have been thinking</b> → <b>had been thinking</b> (had been + -ing). Is there an <b>-ing</b> word? Then use <b>had been</b>.' : 'Action words go back in time: <b>am / is</b> → <b>was</b>, <b>are</b> → <b>were</b>, <b>will</b> → <b>would</b>, <b>can</b> → <b>could</b>, <b>have</b> → <b>had</b>, <b>like</b> → <b>liked</b>. If it already happened, add <b>had</b>: <b>won</b> → <b>had won</b>, <b>was</b> → <b>had been</b>.'},
   w:{n:3, name:'time or place word', hint:'Time and place words change: <b>today</b> → <b>that day</b>, <b>tomorrow</b> → <b>the next day</b>, <b>tonight</b> → <b>that night</b>, <b>now</b> → <b>then</b>, <b>here</b> → <b>there</b>, <b>this</b> → <b>that</b>, <b>these</b> → <b>those</b>, <b>yesterday</b> → <b>the day before</b>, <b>last week</b> → <b>the week before</b>, <b>next week</b> → <b>the following week</b> (the same for month and year).'}
 };
 const MODES = {spot:'What changes?', pick:'Pick the word', build:'Build it', check:'Right or wrong?', write:'Write it'};
@@ -391,12 +429,12 @@ const TAGS = {
   spot:'finding the words that change', that:'starting with "said that"', quotes:'taking out the speech marks',
   comma:'commas', caps:'capital letters', stop:'full stops', words:'copying the words correctly'
 };
-const KEY = 'rs';
-const LEARN = [
+const KEY = P6 ? 'rs6' : 'rs';
+const LEARN_P4 = [
   {title:'Two ways to tell',
-   html:()=>`${bubble(ITEMS[0])}
+   html:()=>`${bubble(ITEMS_P4[0])}
      <p class="ex"><span class="tag">Direct speech: the exact words</span>Mei said, “I am tired today.”</p>
-     <p class="ex revealed"><span class="tag">Reported speech: we tell someone what she said</span>${repHTML(ITEMS[0],{col:true})}</p>
+     <p class="ex revealed"><span class="tag">Reported speech: we tell someone what she said</span>${repHTML(ITEMS_P4[0],{col:true})}</p>
      <p class="lp">In reported speech, there are <b>no speech marks</b>. Some words <b>change</b>.</p>`,
    say:'Mei said, I am tired today. In reported speech, we say: Mei said that she was tired that day. There are no speech marks, and some words change.'},
   {title:'Start with "said that"',
@@ -428,8 +466,8 @@ const LEARN = [
    say:'Time and place words change. Today becomes that day. Tomorrow becomes the next day. Yesterday becomes the day before. Next week becomes the following week. Last week becomes the week before. Month and year work the same way.'},
   {title:'Watch out!',
    html:()=>`<p class="lp">Not every word changes. Only change the <span class="c1">person</span>, <span class="c2">action</span> and <span class="c3">time or place</span> words.</p>
-     ${bubble(ITEMS[8])}
-     <p class="ex good revealed"><span class="mark">✓</span>${repHTML(ITEMS[8],{col:true})}</p>
+     ${bubble(ITEMS_P4[8])}
+     <p class="ex good revealed"><span class="mark">✓</span>${repHTML(ITEMS_P4[8],{col:true})}</p>
      <p class="tip"><b>The class</b> stays the same. It is not <b>I</b> or <b>we</b>.</p>
      <p class="lp">Now you are ready to practise!</p>`,
    say:'Watch out! Not every word changes. Mrs Tan said that the class would go to the zoo the next day. The class stays the same. Now you are ready to practise.'}
@@ -439,6 +477,39 @@ const RULES = `
   <div class="rule k2"><span class="rule-word">Action words</span><p>am / is → was · are → were<br>will → would · can → could<br>have → had · like → liked<br>won → had won · was → had been</p></div>
   <div class="rule k3"><span class="rule-word">Time &amp; place</span><p>today → that day · now → then<br>tomorrow → the next day<br>yesterday → the day before<br>next week → the following week<br>last week → the week before<br>here → there · this → that</p></div>
   <p class="rule-note">Take out the comma and the speech marks. Write <b class="kwc">said that</b>.</p>`;
+const LEARN_P6 = [
+  {title:'P6: one step back in time',
+   html:()=>`${bubble(ITEMS_P6[5])}
+     <p class="ex revealed"><span class="tag">Reported speech</span>${repHTML(ITEMS_P6[5],{col:true})}</p>
+     <p class="lp">Jade said it <b>before</b>, so the action word goes <b>one step back</b> in time. In P6 there are four changes to know.</p>`,
+   say:'Jade said, I have never taken anything before. In reported speech: Jade said that she had never taken anything before. The action word goes one step back in time.'},
+  {title:'1. Change to had + past participle',
+   html:()=>`<div class="ltable">${['took → had taken','ate → had eaten','have won → had won','have finished → had finished'].map(s=>`<div class="lpair c2">${s}</div>`).join('')}</div>
+     <p class="ex">Aini said, “I <span class="e2">ate</span> dinner.”<br>Aini <span class="kw">said that</span> she <span class="e2">had eaten</span> dinner.</p>
+     <p class="ex">Devi said, “I <span class="e2">have won</span> the race.”<br>Devi <span class="kw">said that</span> she <span class="e2">had won</span> the race.</p>
+     <p class="tip">Simple past (<b>ate</b>) and present perfect (<b>have won</b>) both become past perfect. Use the past participle: had <b>eaten</b>, not had <span class="strike">ate</span>.</p>`,
+   say:'Simple past and present perfect both change to had plus the past participle. Ate becomes had eaten. Have won becomes had won.'},
+  {title:'2. Change to had been + -ing',
+   html:()=>`<div class="ltable">${['was thinking → had been thinking','were eating → had been eating','have been cycling → had been cycling'].map(s=>`<div class="lpair c2">${s}</div>`).join('')}</div>
+     <p class="ex">Liling said, “I <span class="e2">was thinking</span> about the test.”<br>Liling <span class="kw">said that</span> she <span class="e2">had been thinking</span> about the test.</p>
+     <p class="ex">Paul said, “I <span class="e2">have been cycling</span> for years.”<br>Paul <span class="kw">said that</span> he <span class="e2">had been cycling</span> for years.</p>
+     <p class="tip">This is for an action that <b>kept going</b> for a while. Past progressive and present perfect progressive both become past perfect progressive.</p>`,
+   say:'Past progressive and present perfect progressive both change to had been plus the ing word. Was thinking becomes had been thinking. Have been cycling becomes had been cycling.'},
+  {title:'Which one? Look for -ing',
+   html:()=>`<p class="lp">Ask yourself: does the action word have <b>-ing</b>?</p>
+     <p class="ex good"><span class="tag">Yes, -ing</span>was watching → <span class="e2">had been watching</span></p>
+     <p class="ex good"><span class="tag">No -ing</span>have got → <span class="e2">had got</span></p>
+     <p class="ex bad"><span class="mark">✗</span>Mrs Hall said that she <span class="ebad">had watched</span> the girl at the counter.<span class="tag">The -ing is missing. It should be: had been watching</span></p>
+     <p class="tip">Remember to change the <span class="c1">person</span> words and the <span class="c3">time and place</span> words too: <b>this</b> → <b>that</b>, <b>yesterday</b> → <b>the day before</b>.</p>
+     <p class="lp">Now you are ready to practise!</p>`,
+   say:'Which one? Look for ing. If the action word has ing, use had been. If not, use had and the past participle. Remember to change person words and time and place words too.'}
+];
+const RULES_P6 = `
+  <div class="rule k1"><span class="rule-word">Person words</span><p>I → he / she<br>my → his / her<br>we → they · our → their</p></div>
+  <div class="rule k2"><span class="rule-word">Action words</span><p>took / have taken → <b>had taken</b><br>was thinking / have been thinking<br>→ <b>had been thinking</b><br>-ing? Use <b>had been</b>.</p></div>
+  <div class="rule k3"><span class="rule-word">Time &amp; place</span><p>today → that day · now → then<br>yesterday → the day before<br>last week → the week before<br>here → there · this → that<br>these → those</p></div>
+  <p class="rule-note">Take out the comma and the speech marks. Write <b class="kwc">said that</b>.</p>`;
+const LEARN = P6 ? LEARN_P6 : LEARN_P4;
 
 /* ---------- Helpers ---------- */
 const N = 10;
@@ -577,7 +648,7 @@ function next(){
     const d = PR.modes[S.mode] || {rounds:0, best:0};
     d.rounds++; d.best = Math.max(d.best, starsFor(S.score, S.max));
     PR.modes[S.mode] = d; saveP();
-    if (S.mode !== 'learn') ML.logRound(LOG_TOOL, {[MODES[S.mode]]: RND});
+    if (S.mode !== 'learn') ML.logRound(LOG_TOOL, {[(P6 ? 'P6 · ' : '') + MODES[S.mode]]: RND});
   }
   S.done ? render() : startQ();
 }
@@ -920,7 +991,15 @@ stage.addEventListener('keydown', e => {
 // tabs and rules strip
 $('#tabs').innerHTML = `<button class="tab" role="tab" data-mode="learn" aria-selected="false">📖 Learn it</button>` + Object.entries(MODES).map(([m,l]) => `<button class="tab" role="tab" data-mode="${m}" aria-selected="false">${l}</button>`).join('');
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (ML.needsPick()) return render(); newRound(t.dataset.mode); try{ window.scrollTo(0,0); }catch(e){} }));
-$('#rules').innerHTML = RULES;
+$('#rules').innerHTML = P6 ? RULES_P6 : RULES;
+document.querySelectorAll('.lvl button').forEach(b => {
+  b.setAttribute('aria-pressed', String(b.dataset.level===LEVEL));
+  b.addEventListener('click', () => {
+    if (b.dataset.level===LEVEL) return;
+    try { localStorage.setItem('rs-level', b.dataset.level); } catch(e){}
+    const u = new URL(location.href); u.searchParams.set('level', b.dataset.level); location.href = u.toString();
+  });
+});
 
 let hints = true;
 try { const h = localStorage.getItem(KEY+'-hints'); if (h!==null) hints = h==='1'; } catch(e){}
